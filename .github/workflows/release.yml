@@ -18,11 +18,11 @@ concurrency:
 
 jobs:
   release:
-    runs-on: macos-15-intel
+    runs-on: macos-26
     permissions:
       contents: write
     env:
-      XCODE: /Applications/Xcode_16.4.app
+      XCODE: /Applications/Xcode_26.5.app
       APP: build/Build/Products/Release/QuickRecorder.app
       TAG: ${{ github.event.inputs.tag || github.ref_name }}
     steps:

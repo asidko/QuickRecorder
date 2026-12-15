@@ -15,9 +15,9 @@ concurrency:
 
 jobs:
   build:
-    runs-on: macos-15-intel
+    runs-on: macos-26
     env:
-      XCODE: /Applications/Xcode_16.4.app
+      XCODE: /Applications/Xcode_26.5.app
       PRODUCT: build/Build/Products/Debug/QuickRecorder.app/Contents/MacOS/QuickRecorder
     steps:
       - uses: actions/checkout@v4
