@@ -12,6 +12,7 @@ import AVFoundation
 import AVFAudio
 import VideoToolbox
 import AECAudioStream
+import os
 
 extension AppDelegate {
     @objc func prepRecord(type: String, screens: SCDisplay?, windows: [SCWindow]?, applications: [SCRunningApplication]?, fastStart: Bool = false) {
@@ -291,9 +292,11 @@ extension AppDelegate {
             SCContext.writerQueue.sync { SCContext.canAppend = false; SCContext.writerSealed = false }
             try await SCContext.stream.startCapture()
         } catch {
+            appLog.error("Failed to start capture: \(error.localizedDescription, privacy: .public)")
             assertionFailure("capture failed".local)
             return
         }
+        appLog.notice("Recording started: \(String(describing: SCContext.streamType), privacy: .public) to \(SCContext.filePath.url.lastPathComponent, privacy: .public)")
         if !audioOnly { registerGlobalMouseMonitor() }
         DispatchQueue.main.async { updateStatusBar() }
         DiskSpace.startMonitoring(SCContext.filePath) { free in
@@ -681,11 +684,11 @@ extension AppDelegate {
     }
 
     func stream(_ stream: SCStream, didStopWithError error: Error) { // stream error
-        print("closing stream with error:\n".local, error,
-              "\nthis might be due to the window closing or the user stopping from the sonoma ui".local)
+        // Also raised when the captured window closes or the user stops sharing from the system UI.
+        appLog.error("Capture stream stopped with error: \(error.localizedDescription, privacy: .public)")
         DispatchQueue.main.async {
             SCContext.stream = nil
-            SCContext.stopRecording()
+            SCContext.stopRecording(trigger: "capture stream error")
         }
     }
 }

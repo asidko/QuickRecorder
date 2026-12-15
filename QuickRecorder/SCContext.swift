@@ -13,6 +13,7 @@ import UserNotifications
 import SwiftLAME
 import SwiftUI
 import AECAudioStream
+import os
 
 class SCContext {
     static var trimingList = [URL]()
@@ -375,7 +376,8 @@ class SCContext {
             writeFailureHandled = true
             let message = reason ?? vW?.error?.localizedDescription ?? "Unknown Error".local
             showNotification(title: "Recording Stopped".local, body: message, id: "quickrecorder.error.\(UUID().uuidString)")
-            stopRecording()
+            appLog.error("Aborting recording: \(message, privacy: .public)")
+            stopRecording(trigger: "abort")
         }
     }
 
@@ -405,7 +407,9 @@ class SCContext {
         DispatchQueue.main.async { showPreview(path: saved.path, image: preview) }
     }
 
-    static func stopRecording() {
+    /// `trigger` names what asked for the stop, for the system log.
+    static func stopRecording(trigger: String) {
+        appLog.notice("Stopping recording (\(trigger, privacy: .public)): \(String(describing: streamType), privacy: .public), \(Int(timePassed))s")
         DiskSpace.stopMonitoring()
         if ud.bool(forKey: "preventSleep") { SleepPreventer.shared.allowSleep() }
         autoStop = 0
@@ -452,10 +456,11 @@ class SCContext {
                 vW.finishWriting {
                     defer { dispatchGroup.leave() }
                     if vW.status != .completed {
-                        print("Video writing failed with status: \(vW.status), error: \(String(describing: vW.error))")
+                        appLog.error("Writing the recording failed: status \(vW.status.rawValue), \(vW.error?.localizedDescription ?? "no error", privacy: .public)")
                         let err = vW.error?.localizedDescription ?? "Unknow Error"
                         if !writeFailureHandled { showNotification(title: "Failed to save file".local, body: "\(err)", id: "quickrecorder.error.\(UUID().uuidString)") }
                     } else {
+                        appLog.notice("Recording written: \(filePath.url.lastPathComponent, privacy: .public)")
                         if ud.bool(forKey: "recordMic") && ud.bool(forKey: "recordWinSound") && ud.bool(forKey: "remuxAudio") {
                             // The mix outlives this recording, so it works from values taken now:
                             // starting another recording rewrites filePath and clears firstFrame.
@@ -468,7 +473,7 @@ class SCContext {
                             mixAudioTracks(videoURL: source) { result in
                                 switch result {
                                 case .success(let url):
-                                    print("Exported video to \(String(describing: url.path))")
+                                    appLog.notice("Mixed audio tracks into \(url.lastPathComponent, privacy: .public)")
                                     saveMP3Copy(of: url)
                                     if !ud.bool(forKey: "showPreview") {
                                         showNotification(title: "Recording Completed".local, body: String(format: "File saved to: %@".local, url.path), id: "quickrecorder.completed.\(UUID().uuidString)")
@@ -481,7 +486,7 @@ class SCContext {
                                         }
                                     }
                                 case .failure(let error):
-                                    print("Failed to export video: \(error.localizedDescription)")
+                                    appLog.error("Mixing audio tracks failed: \(error.localizedDescription, privacy: .public)")
                                     salvageUnmixedRecording(reason: error.localizedDescription, source: source, preview: preview)
                                 }
                             }

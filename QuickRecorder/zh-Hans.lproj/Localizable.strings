@@ -106,6 +106,8 @@
 "Shortcuts Settings" = "快捷键设置";
 "Pause / Resume" = "暂停/继续录制";
 "Stop Recording" = "结束屏幕录制";
+"Pause Recording" = "暂停录制";
+"Resume Recording" = "继续录制";
 "Record System Audio" = "立即录制系统声音";
 "Record Current Screen" = "立即录制当前屏幕";
 "Record Topmost Window" = "立即录制当前窗口";

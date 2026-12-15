@@ -15,6 +15,7 @@ import KeyboardShortcuts
 import ServiceManagement
 import CoreMediaIO
 import Sparkle
+import os
 
 let isMacOS12 = ProcessInfo.processInfo.operatingSystemVersion.majorVersion == 12
 let isMacOS14 = ProcessInfo.processInfo.operatingSystemVersion.majorVersion == 14
@@ -22,6 +23,8 @@ let isMacOS15 = ProcessInfo.processInfo.operatingSystemVersion.majorVersion == 1
 var scPerm = false
 let fd = FileManager.default
 let ud = UserDefaults.standard
+/// Read with: log show --predicate 'subsystem == "com.lihaoyun6.QuickRecorder"' --info
+let appLog = Logger(subsystem: "com.lihaoyun6.QuickRecorder", category: "recording")
 var statusBarItem: NSStatusItem!
 var mouseMonitor: Any?
 var keyMonitor: Any?
@@ -188,7 +191,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, SCStreamDelegate, SCStreamOu
     }
     
     func applicationWillTerminate(_ aNotification: Notification) {
-        if SCContext.stream != nil { SCContext.stopRecording() }
+        if SCContext.stream != nil { SCContext.stopRecording(trigger: "app quit") }
     }
     
     func application(_ application: NSApplication, open urls: [URL]) {
@@ -265,6 +268,9 @@ class AppDelegate: NSObject, NSApplicationDelegate, SCStreamDelegate, SCStreamOu
 
         statusBarItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         statusBarItem.button?.image = NSImage()
+        statusBarItem.button?.target = self
+        statusBarItem.button?.action = #selector(statusItemClicked(_:))
+        statusBarItem.button?.sendAction(on: [.leftMouseUp, .rightMouseUp])
 
         mousePointer.title = "Mouse Pointer".local
         mousePointer.level = .screenSaver
@@ -317,7 +323,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, SCStreamDelegate, SCStreamOu
         }
         KeyboardShortcuts.onKeyDown(for: .saveFrame) { if SCContext.stream != nil { SCContext.saveFrame = true }}
         KeyboardShortcuts.onKeyDown(for: .screenMagnifier) { if SCContext.stream != nil { SCContext.isMagnifierEnabled.toggle() }}
-        KeyboardShortcuts.onKeyDown(for: .stop) { if SCContext.stream != nil { SCContext.stopRecording() }}
+        KeyboardShortcuts.onKeyDown(for: .stop) { if SCContext.stream != nil { SCContext.stopRecording(trigger: "stop hotkey") }}
         KeyboardShortcuts.onKeyDown(for: .pauseResume) { if SCContext.stream != nil { SCContext.pauseRecording() }}
         KeyboardShortcuts.onKeyDown(for: .startWithAudio) {[self] in
             if SCContext.streamType != nil { return }
